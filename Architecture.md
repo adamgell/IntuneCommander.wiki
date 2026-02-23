@@ -31,19 +31,19 @@ IntuneCommander/
 ├── src/
 │   ├── Intune.Commander.Core/          # Business logic — .NET 10 class library
 │   │   ├── Auth/                       # Azure.Identity credential providers
-│   │   ├── Models/                     # Enums, TenantProfile, ProfileStore, DTOs, CacheEntry
-│   │   ├── Services/                   # 30+ Graph API services, ProfileService, CacheService, ExportService
+│       ├── Models/                     # Enums, TenantProfile, ProfileStore, DTOs, CacheEntry, PermissionCheckResult
+│       ├── Services/                   # 30+ Graph API services, ProfileService, CacheService, ExportService, PermissionCheckService
 │   │   └── Extensions/                 # DI registration (AddIntuneManagerCore)
 │   └── Intune.Commander.Desktop/       # Avalonia UI application
-│       ├── Views/                      # MainWindow, LoginView, OverviewView, DebugLogWindow, RawJsonWindow
+│       ├── Views/                      # MainWindow, LoginView, OverviewView, DebugLogWindow, RawJsonWindow, PermissionsWindow
 │       ├── ViewModels/                 # MainWindowViewModel, LoginViewModel, OverviewViewModel
 │       ├── Services/                   # DebugLogService (in-memory, UI-thread-safe)
-│       └── Converters/                 # ComputedColumnConverters, HumanDateTimeConverter
+│       └── Converters/                 # ComputedColumnConverters, HumanDateTimeConverter, PermissionSummaryBrushConverter, PermissionSummaryTextConverter, CountGreaterThanZeroConverter
 └── tests/
     └── Intune.Commander.Core.Tests/    # xUnit unit tests (200+ cases)
 ```
 
-The `Core` library has no UI dependency — it can be tested and consumed headlessly. The `Desktop` project references `Core` and wires up the Avalonia UI.
+The `Core` library has no UI dependency — it can be tested and consumed headlessly. `PermissionCheckResult` is a plain model in `Core/Models/` consumed by both the service layer and the `PermissionsWindow` view. The `Desktop` project references `Core` and wires up the Avalonia UI.
 
 ---
 
@@ -83,6 +83,7 @@ Services are registered at startup via the `AddIntuneManagerCore` extension meth
 |---------|---------|
 | `IAuthenticationProvider` | Singleton |
 | `IntuneGraphClientFactory` | Singleton |
+| `IPermissionCheckService` | Singleton |
 | `ProfileService` | Singleton |
 | `IProfileEncryptionService` | Singleton |
 | `ICacheService` | Singleton |
@@ -107,6 +108,8 @@ ClientSecretCredential
 ```
 
 The `InteractiveBrowserAuthProvider` throws `NotSupportedException` for unsupported auth methods — it fails fast rather than silently falling back.
+
+`IntuneGraphClientFactory.CreateClientWithCredentialAsync` returns a `(GraphServiceClient, TokenCredential, string[])` 3-tuple. The credential is passed to `IPermissionCheckService` so the access token can be inspected for permission verification without requiring a second authentication round-trip.
 
 ---
 
@@ -139,6 +142,41 @@ public class DeviceConfigurationService(GraphServiceClient graphClient)
 ```
 
 All list operations use manual `@odata.nextLink` pagination to handle tenants with large policy counts.
+
+### Page-size limits
+
+Several Microsoft Graph endpoints have hard server-side `$top` caps. Services use conservative page sizes to avoid HTTP 400/500 errors:
+
+| Service | Page size | Reason |
+|---------|-----------|--------|
+| `SettingsCatalogService` | 100 | Cosmos DB skip-token cursor failure at higher values; 3-attempt exponential-backoff retry with partial results on exhaustion |
+| `QualityUpdateProfileService` | 200 | Hard API cap |
+| `DriverUpdateProfileService` | 200 | Hard API cap |
+| `CloudPcProvisioningService` | 200 | Potential 400 |
+| `ComplianceScriptService` | 200 | Potential 400 |
+
+---
+
+## Permission Check Service
+
+`IPermissionCheckService` / `PermissionCheckService` provides automatic verification that the authenticated token contains all required Graph permissions.
+
+### How it works
+
+1. On connect, `MainWindowViewModel` calls `IPermissionCheckService` as a fire-and-forget operation.
+2. The service acquires the current access token via `TokenCredential`, base64url-decodes the JWT payload, and compares `roles` (app) or `scp` (delegated) claims against the 14 required Graph permissions.
+3. The result is stored as `MainWindowViewModel.LastPermissionCheckResult`.
+4. Exceptions are swallowed and logged to the Debug Log only — the permission check never blocks or interrupts the connection flow.
+
+### PermissionCheckResult model
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `GrantedPermissions` | `IReadOnlyList<string>` | Permissions present in the token |
+| `MissingPermissions` | `IReadOnlyList<string>` | Required permissions absent from the token |
+| `ExtraPermissions` | `IReadOnlyList<string>` | Permissions beyond those required |
+| `AllPermissionsGranted` | `bool` | `true` when `MissingPermissions` is empty |
+| `ClaimSource` | `string` | `"roles"` (app) or `"scp"` (delegated) |
 
 ---
 

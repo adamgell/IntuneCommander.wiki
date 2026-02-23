@@ -83,10 +83,19 @@ Intune Commander supports viewing, exporting, and importing the following Intune
 |----------|-------------|
 | Autopilot Profiles | Windows Autopilot deployment profiles |
 | Device Health Scripts | PowerShell detection and remediation scripts |
+| Compliance Scripts | PowerShell compliance detection scripts |
 | Mac Custom Attributes | macOS shell script custom attribute policies |
 | Feature Updates | Windows feature update deployment rings |
+| Quality Update Profiles | Windows quality update deployment policies |
+| Driver Update Profiles | Driver update deployment policies |
 | Dynamic Groups | Azure AD dynamic membership groups |
 | Assigned Groups | Azure AD groups with assigned membership |
+
+### Windows 365
+
+| Category | Description |
+|----------|-------------|
+| Cloud PC Provisioning | Windows 365 Cloud PC provisioning policies |
 
 > **📸 Screenshot needed:** `screenshots/features-category-navigation.png`
 > *Caption: The left navigation panel fully expanded, showing all available category groups including Device Management, App Management, Identity & Access, and Organization sections.*
@@ -189,6 +198,33 @@ Available to companies and individuals with less than **$1M annual revenue** and
 Required for organizations exceeding the Community License thresholds. See [syncfusion.com/sales/products](https://www.syncfusion.com/sales/products).
 
 > **Note:** The app runs without a license key but exported PowerPoint files will contain Syncfusion watermarks on each slide.
+
+---
+
+## Permissions Checker
+
+> **📸 Screenshot needed:** `screenshots/features-permissions-window.png`
+> *Caption: The Permissions window showing a green "All permissions granted" summary pill, the token type badge (Delegated or App), and three sections listing Granted, Missing, and Extra Graph permissions.*
+
+When you connect to a tenant, Intune Commander automatically checks whether your token contains the required Microsoft Graph permissions. The result is available immediately — no extra sign-in step required.
+
+### Opening the Permissions window
+
+1. Connect to a tenant (the menu item is disabled when not connected).
+2. Go to **Help → 🔑 Permissions...**
+3. The non-modal window opens showing a summary and per-permission breakdown.
+
+| Section | Description |
+|---------|-------------|
+| **Summary pill** | Green if all permissions are present; red if any are missing |
+| **Token type** | Badge showing `Delegated` (interactive) or `App` (client secret) |
+| **Granted** | Permissions present in the token |
+| **Missing** | Required permissions absent from the token — action required |
+| **Extra** | Permissions beyond those required — informational only |
+
+### How it works
+
+On each successful connect, a fire-and-forget check decodes the JWT access token and compares the `roles` (app) or `scp` (delegated) claims against the 14 required Graph permissions. The result is stored on the main view-model and surfaced in the Permissions window. Errors during the check are logged to the Debug Log only and never interrupt the connection flow.
 
 ---
 

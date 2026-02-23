@@ -22,6 +22,7 @@ Intune Commander lets IT administrators connect to one or more Microsoft Intune 
 - **Conditional Access PowerPoint export** — Generate a comprehensive `.pptx` deck directly from your CA policies
 - **Encrypted local cache** — LiteDB with AES encryption via ASP.NET DataProtection
 - **Dark and light theme** — Fluent UI theme with proper dark-mode color support
+- **Built-in permission checker** — automatic Graph permission verification on connect; instantly shows granted, missing, and extra permissions via **Help → 🔑 Permissions...**
 
 ---
 
@@ -61,7 +62,7 @@ Intune Commander lets IT administrators connect to one or more Microsoft Intune 
 
 ## Current Version
 
-**v0.3.0** — See [CHANGELOG](https://github.com/adamgell/IntuneCommander/blob/main/CHANGELOG.md) for release notes.
+**v0.4.0** — See [CHANGELOG](https://github.com/adamgell/IntuneCommander/blob/main/CHANGELOG.md) for release notes.
 
 ---
 

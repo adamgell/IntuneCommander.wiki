@@ -40,7 +40,7 @@ You must create an Azure AD app registration before connecting Intune Commander 
    | `Agreement.Read.All` | Read Terms of Use agreements |
    | `Group.Read.All` | Read group membership for assignments |
    | `Directory.Read.All` | Read directory objects (users, devices, groups) |
-
+   | `CloudPC.ReadWrite.All` | Read and write Windows 365 Cloud PC provisioning policies |
 8. Click **Grant admin consent for [your tenant]**.
 
 > **📸 Screenshot needed:** `screenshots/auth-api-permissions.png`
@@ -107,6 +107,26 @@ When using **Interactive** authentication, Intune Commander stores a persistent 
 - You will not be prompted to sign in again unless your token expires.
 - Each profile has an isolated cache — switching profiles does not affect other profiles' tokens.
 - Logging out clears the token cache for the active profile.
+
+---
+
+## Permission Verification
+
+After every successful connection, Intune Commander automatically checks whether your token contains all required Microsoft Graph permissions. The check is fire-and-forget — it never delays or blocks the connection.
+
+### Permissions window
+
+Open **Help → 🔑 Permissions...** (available only when connected) to view the full result:
+
+| Section | Description |
+|---------|-------------|
+| **Summary pill** | Green — all permissions present; Red — one or more permissions missing |
+| **Token type badge** | `Delegated` for Interactive auth; `App` for Client Secret auth |
+| **Granted** | Permissions found in the token |
+| **Missing** | Required permissions absent from the token — add these in your app registration and re-consent |
+| **Extra** | Permissions beyond those required — informational only |
+
+> **Tip:** If the summary pill is red, open the Permissions window to identify exactly which permissions are missing, then follow [App Registration Setup](#app-registration-setup) to add them and grant admin consent.
 
 ---
 
